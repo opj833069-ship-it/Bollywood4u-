@@ -35,13 +35,12 @@ CREATE TABLE IF NOT EXISTS movies (
   trailer_url TEXT DEFAULT '',
   watch_url TEXT DEFAULT '',
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
-);
-`);
-const adminUser = process.env.ADMIN_USERNAME || "admin";
-const adminPass = process.env.ADMIN_PASSWORD || "ChangeThisPassword123!";
-if (!db.prepare("SELECT id FROM admins WHERE username=?").get(adminUser)) {
-  db.prepare("INSERT INTO admins(username,password_hash) VALUES(?,?)")
-    .run(adminUser, bcrypt.hashSync(adminPass, 12));
+db.prepare(`
+  INSERT INTO admins(username, password_hash)
+  VALUES(?, ?)
+  ON CONFLICT(username)
+  DO UPDATE SET password_hash = excluded.password_hash
+`).run(adminUser, bcrypt.hashSync(adminPass, 12));
 }
 if (db.prepare("SELECT COUNT(*) AS n FROM movies").get().n === 0) {
   const add = db.prepare("INSERT INTO movies(title,year,category,genre,language,synopsis) VALUES(?,?,?,?,?,?)");
